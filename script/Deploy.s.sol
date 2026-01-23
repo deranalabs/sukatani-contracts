@@ -21,10 +21,10 @@ contract DeploySukatani is Script {
         SToken stkn = new SToken(address(idrx), treasury);
 
         // Deploy FarmPlotNFT
-        FarmPlotNFT plots = new FarmPlotNFT(address(stkn));
+        FarmPlotNFT plots = new FarmPlotNFT(address(stkn), treasury);
 
         // Deploy HarvestItems
-        string memory baseURI = "ipfs://QmYourCID/";
+       string memory baseURI = "ipfs://QmYourCID/";
         HarvestItems items = new HarvestItems(baseURI, address(stkn));
 
         // Mint IDRX untuk testing
