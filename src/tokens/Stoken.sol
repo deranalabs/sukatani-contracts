@@ -5,6 +5,8 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
+import "@openzeppelin/contracts/utils/Base64.sol";
+import "@openzeppelin/contracts/utils/Strings.sol";
 
 /**
  * @title SToken - Sukatani Game Token
@@ -23,11 +25,17 @@ contract SToken is ERC20, AccessControl, Pausable {
 
     IERC20 public immutable idrxToken;
     address public treasury;
+
+    address public harvestItemsSpender;
+    address public farmPlotSpender;
+
+    string private constant _IPFS_CID = "bafybeih5pamvqiqh3gfjvhzdvhzshinyhklq6uer3wpn53evhrkmasu5m4";
     
     mapping(address => bool) public hasClaimedWelcomeBonus;
 
     event WelcomeBonusClaimed(address indexed user, uint256 amount);
     event TopUpCompleted(address indexed user, uint256 idrxAmount, uint256 stknAmount);
+    event SpendersUpdated(address harvestItemsSpender, address farmPlotSpender);
 
     constructor(address _idrxAddress, address _treasury) ERC20("Sukatani Token", "STKN") {
         require(_idrxAddress != address(0), "Invalid IDRX address");
@@ -42,6 +50,15 @@ contract SToken is ERC20, AccessControl, Pausable {
         _grantRole(TREASURY_ROLE, _treasury);
 
         _mint(msg.sender, 1_000_000 * 10**18);
+    }
+
+    function setSpenders(address _harvestItemsSpender, address _farmPlotSpender)
+        external
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        harvestItemsSpender = _harvestItemsSpender;
+        farmPlotSpender = _farmPlotSpender;
+        emit SpendersUpdated(_harvestItemsSpender, _farmPlotSpender);
     }
 
     // Klaim awal welcome bonus 50 STKN
@@ -105,5 +122,32 @@ contract SToken is ERC20, AccessControl, Pausable {
     ) {
         balance = balanceOf(user);
         welcomeBonusClaimed = hasClaimedWelcomeBonus[user];
+
+        allowanceForHarvestItems = allowance(user, harvestItemsSpender);
+        allowanceForFarmPlot = allowance(user, farmPlotSpender);
+    }
+
+    function logoURI() external pure returns (string memory) {
+        return string(abi.encodePacked("ipfs://", _IPFS_CID, "/stkn.png"));
+    }
+
+    function tokenURI() external pure returns (string memory) {
+        string memory image = string(abi.encodePacked("ipfs://", _IPFS_CID, "/stkn.png"));
+        string memory json = string(
+            abi.encodePacked(
+                "{",
+                '"name":"Sukatani Token",',
+                '"symbol":"STKN",',
+                '"decimals":',
+                Strings.toString(18),
+                ",",
+                '"image":"',
+                image,
+                '"',
+                "}"
+            )
+        );
+
+        return string(abi.encodePacked("data:application/json;base64,", Base64.encode(bytes(json))));
     }
 }

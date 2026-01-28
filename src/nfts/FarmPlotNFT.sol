@@ -26,6 +26,7 @@ contract FarmPlotNFT is ERC721, AccessControl {
 
     event StarterPlotGranted(address indexed player, uint256 tokenId);
     event PlotUnlocked(address indexed player, uint256 plotId);
+    event PlotUnlockedAndMinted(address indexed player, uint256 indexed plotId, uint256 tokenId);
 
     constructor(address _stkn, address _treasury)
         ERC721("Farm Plot", "FPLOT")
@@ -64,6 +65,10 @@ contract FarmPlotNFT is ERC721, AccessControl {
 
         unlockedPlots[msg.sender][plotId] = true;
         emit PlotUnlocked(msg.sender, plotId);
+
+        uint256 tokenId = ++_tokenIdCounter;
+        _mint(msg.sender, tokenId);
+        emit PlotUnlockedAndMinted(msg.sender, plotId, tokenId);
     }
 
     // View Functions untuk frontend

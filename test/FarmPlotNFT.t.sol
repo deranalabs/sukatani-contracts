@@ -61,6 +61,8 @@ contract FarmPlotNFTTest is Test {
 
         assertTrue(plots.unlockedPlots(user1, 1));
         assertEq(stkn.balanceOf(treasury), beforeBal + price);
+        assertEq(plots.balanceOf(user1), 1);
+        assertEq(plots.ownerOf(1), user1);
     }
 
     function testUnlockIsPerPlayer() public {

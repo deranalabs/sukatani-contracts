@@ -5,9 +5,13 @@ libs = ["lib"]
 metadata = true
 metadata_hash = "none"  # disable ipfs
 use_literal_content = true # use source code
+optimizer = true
+optimizer_runs = 200
+via_ir = true
 
 remappings = [
-    "@openzeppelin/=lib/openzeppelin-contracts/"
+    "@openzeppelin/=lib/openzeppelin-contracts/",
+    "@chainlink/=lib/chainlink-brownie-contracts/contracts/"
 ]
 
 # Base Configuration
