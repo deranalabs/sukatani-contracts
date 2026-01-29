@@ -133,7 +133,7 @@ contract HarvestItemsTest is Test {
     }
 
     function testBuySeedsInvalidSeedReverts() public {
-        vm.expectRevert("Invalid seed");
+        vm.expectRevert(HarvestItems.InvalidSeed.selector);
         vm.prank(user);
         items.buySeeds(999, 1);
     }
@@ -141,7 +141,7 @@ contract HarvestItemsTest is Test {
     function testBuySeedsInvalidAmountReverts() public {
         uint256 seedId = items.SEED_POTATO();
         vm.prank(user);
-        vm.expectRevert("Invalid amount");
+        vm.expectRevert(HarvestItems.InvalidAmount.selector);
         items.buySeeds(seedId, 0);
     }
 
@@ -152,7 +152,7 @@ contract HarvestItemsTest is Test {
         items.mintItem(user, harvestId, 1, "");
         vm.stopPrank();
 
-        vm.expectRevert("Reward pool empty");
+        vm.expectRevert(HarvestItems.RewardPoolEmpty.selector);
         vm.prank(user);
         items.sellHarvest(harvestId, 1);
     }
@@ -185,7 +185,7 @@ contract HarvestItemsTest is Test {
     function testSellHarvestNotEnoughHarvestReverts() public {
         uint256 harvestId = items.HARVEST_POTATO();
         vm.prank(user);
-        vm.expectRevert("Not enough harvest");
+        vm.expectRevert(HarvestItems.NotEnoughHarvest.selector);
         items.sellHarvest(harvestId, 1);
     }
 
@@ -233,11 +233,14 @@ contract HarvestItemsTest is Test {
 
             uint256[] memory seedIds = new uint256[](2);
             uint256[] memory amounts = new uint256[](2);
+            uint256[] memory slots = new uint256[](2);
+            slots[0] = 0;
+            slots[1] = 1;
             seedIds[0] = potatoSeed;
             seedIds[1] = leekSeed;
             amounts[0] = potatoAmount;
             amounts[1] = leekAmount;
-            items.plant(plotId, seedIds, amounts);
+            items.plant(plotId, slots, seedIds, amounts);
             vm.stopPrank();
         }
 
@@ -246,28 +249,58 @@ contract HarvestItemsTest is Test {
 
         vm.warp(block.timestamp + 3 minutes + 1);
 
+        bytes32 secret1 = keccak256("secret-1");
         {
+            uint256[] memory harvestSlots1 = new uint256[](1);
+            harvestSlots1[0] = 1;
+            bytes32 commitment1 = keccak256(abi.encode(plotId, harvestSlots1, secret1));
+
             vm.prank(user);
-            uint256 req1 = items.requestHarvest(plotId);
+            items.commitHarvest(plotId, commitment1);
+
+            vm.warp(block.timestamp + items.COMMIT_REVEAL_DELAY() + 1);
+
+            vm.prank(user);
+            (uint256 req1,) = items.requestHarvest(plotId, harvestSlots1, secret1);
             vrf.fulfillRandomWords(req1, address(items));
 
             assertEq(_totalHarvest(user, leekSeed + 4), leekAmount);
             assertEq(_totalHarvest(user, potatoSeed + 4), 0);
         }
 
-        vm.warp(block.timestamp + 2 minutes + 1);
-
+        bytes32 secret2 = keccak256("secret-2");
         {
+            uint256[] memory harvestSlots2 = new uint256[](1);
+            harvestSlots2[0] = 0;
+            bytes32 commitment2 = keccak256(abi.encode(plotId, harvestSlots2, secret2));
+
             vm.prank(user);
-            uint256 req2 = items.requestHarvest(plotId);
+            items.commitHarvest(plotId, commitment2);
+
+            vm.warp(block.timestamp + items.COMMIT_REVEAL_DELAY() + 1);
+
+            vm.prank(user);
+            (uint256 req2,) = items.requestHarvest(plotId, harvestSlots2, secret2);
             vrf.fulfillRandomWords(req2, address(items));
 
             assertEq(_totalHarvest(user, potatoSeed + 4), potatoAmount);
         }
 
-        vm.expectRevert("Nothing planted");
-        vm.prank(user);
-        items.requestHarvest(plotId);
+        bytes32 secret3 = keccak256("secret-3");
+        {
+            uint256[] memory harvestSlots3 = new uint256[](1);
+            harvestSlots3[0] = 0;
+            bytes32 commitment3 = keccak256(abi.encode(plotId, harvestSlots3, secret3));
+
+            vm.prank(user);
+            items.commitHarvest(plotId, commitment3);
+
+            vm.warp(block.timestamp + items.COMMIT_REVEAL_DELAY() + 1);
+
+            vm.expectRevert(HarvestItems.NoReadySlots.selector);
+            vm.prank(user);
+            items.requestHarvest(plotId, harvestSlots3, secret3);
+        }
     }
 
     function testAdminCanSetBaseRewardBpsAffectsReward() public {

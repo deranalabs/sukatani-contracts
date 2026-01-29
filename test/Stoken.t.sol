@@ -42,7 +42,7 @@ contract STokenTest is Test {
         vm.prank(user);
         stkn.claimWelcomeBonus();
 
-        vm.expectRevert("Already claimed");
+        vm.expectRevert(SToken.AlreadyClaimed.selector);
         vm.prank(user);
         stkn.claimWelcomeBonus();
     }
@@ -60,7 +60,7 @@ contract STokenTest is Test {
         vm.startPrank(user);
         idrx.approve(address(stkn), 999 * 10**18);
 
-        vm.expectRevert("Minimum 1000 IDRX");
+        vm.expectRevert(SToken.MinimumNotMet.selector);
         stkn.topUpWithIDRX(999 * 10**18);
         vm.stopPrank();
     }
@@ -88,7 +88,7 @@ contract STokenTest is Test {
 
         stkn.mint(admin, remaining); // Langsung kirim wei
 
-        vm.expectRevert("Max supply reached");
+        vm.expectRevert(SToken.MaxSupplyReached.selector);
         stkn.mint(admin, 1 * 10**18);
     }
 

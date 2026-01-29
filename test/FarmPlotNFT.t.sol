@@ -45,7 +45,7 @@ contract FarmPlotNFTTest is Test {
         vm.prank(user1);
         plots.grantStarterPlot();
 
-        vm.expectRevert("Starter already claimed");
+        vm.expectRevert(FarmPlotNFT.AlreadyClaimed.selector);
         vm.prank(user1);
         plots.grantStarterPlot();
     }
@@ -83,7 +83,7 @@ contract FarmPlotNFTTest is Test {
     }
 
     function testUnlockInvalidPlotReverts() public {
-        vm.expectRevert("Invalid plot");
+        vm.expectRevert(FarmPlotNFT.InvalidPlot.selector);
         vm.prank(user1);
         plots.unlockPlot(0);
     }
@@ -95,7 +95,7 @@ contract FarmPlotNFTTest is Test {
         stkn.approve(address(plots), price);
         plots.unlockPlot(2);
 
-        vm.expectRevert("Already unlocked");
+        vm.expectRevert(FarmPlotNFT.AlreadyUnlocked.selector);
         plots.unlockPlot(2);
         vm.stopPrank();
     }

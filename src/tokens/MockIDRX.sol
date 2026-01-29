@@ -7,12 +7,13 @@ import "@openzeppelin/contracts/utils/Base64.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
 /**
- * @title MockIDRX - Mock IDRX untuk Testing
- * @notice Token testing untuk simulasi IDRX di testnet
+ * @title MockIDRX - Mock IDRX for Testing
+ * @notice Test token for simulating IDRX on testnet
  */
- 
 contract MockIDRX is ERC20, AccessControl {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
+    
+    uint256 public constant MAX_FAUCET_AMOUNT = 100_000 * 10**18;
 
     string private constant _IPFS_CID = "bafybeih5pamvqiqh3gfjvhzdvhzshinyhklq6uer3wpn53evhrkmasu5m4";
 
@@ -28,14 +29,19 @@ contract MockIDRX is ERC20, AccessControl {
         _mint(to, amount);
     }
     
-    // Faucet untuk testing - 10,000 IDRX gratis
+    /**
+     * @notice Faucet - Get 10,000 IDRX for free
+     */
     function faucet() external {
         _mint(msg.sender, 10_000 * 10**18);
     }
 
-    // Faucet dengan custom amount
+    /**
+     * @notice Faucet with custom amount
+     * @param amount Amount to mint (max 100k IDRX)
+     */
     function faucetWithAmount(uint256 amount) external {
-        require(amount <= 100_000 * 10**18, "Max 100k IDRX per faucet");
+        require(amount <= MAX_FAUCET_AMOUNT, "Max 100k IDRX per faucet");
         _mint(msg.sender, amount);
     }
 
