@@ -45,6 +45,8 @@ contract FarmPlotNFT is ERC721, AccessControl, Pausable {
     mapping(address => mapping(uint256 => bool)) public unlockedPlots;
     mapping(address => bool) public hasClaimedStarter;
     mapping(address => uint256) public userPlotCount;
+    mapping(address => uint256) public starterTokenId;
+    mapping(address => mapping(uint256 => uint256)) public plotTokenIds;
 
     string public baseURI;
 
@@ -88,6 +90,7 @@ contract FarmPlotNFT is ERC721, AccessControl, Pausable {
 
         uint256 tokenId = ++_tokenIdCounter;
         _mint(msg.sender, tokenId);
+        starterTokenId[msg.sender] = tokenId;
 
         emit StarterPlotGranted(msg.sender, tokenId);
     }
@@ -113,6 +116,8 @@ contract FarmPlotNFT is ERC721, AccessControl, Pausable {
 
         uint256 tokenId = ++_tokenIdCounter;
         _mint(msg.sender, tokenId);
+
+        plotTokenIds[msg.sender][plotId] = tokenId;
         
         emit PlotUnlockedAndMinted(msg.sender, plotId, tokenId);
     }
@@ -144,6 +149,21 @@ contract FarmPlotNFT is ERC721, AccessControl, Pausable {
         plot2Unlocked = unlockedPlots[player][2];
         plot3Unlocked = unlockedPlots[player][3];
         totalPlots = userPlotCount[player];
+    }
+
+    /**
+     * @notice Get starter plot tokenId for a player (0 if not claimed)
+     */
+    function getStarterTokenId(address player) external view returns (uint256) {
+        return starterTokenId[player];
+    }
+
+    /**
+     * @notice Get plot tokenId for a player and plotId (0 if not minted)
+     */
+    function getPlotTokenId(address player, uint256 plotId) external view returns (uint256) {
+        if (plotId < 1 || plotId > 3) revert InvalidPlot();
+        return plotTokenIds[player][plotId];
     }
 
     /**

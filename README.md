@@ -1,66 +1,68 @@
-## Foundry
+# Sukatani Smart Contracts
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Smart contract suite untuk game Sukatani (Base Sepolia). Kontrak ini mengatur token ekonomi, kepemilikan lahan, item panen, dan mini DeFi swap.
 
-Foundry consists of:
+## Kontrak Utama
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+- **STKN (ERC-20)**: token utilitas untuk ekonomi game, welcome bonus, dan top-up via IDRX.
+- **FarmPlot NFT (ERC-721)**: kepemilikan lahan/plot, starter plot gratis + unlock plot tambahan.
+- **HarvestItems (ERC-1155)**: seeds & harvest items, plant/grow/harvest, commit-reveal + VRF untuk rarity.
+- **PairSwapV2**: swap ETH ↔ STKN/IDRX serta IDRX ↔ STKN dengan oracle ETH/USD.
+- **MockEthUsdFeed**: oracle ETH/USD mock untuk testing (AggregatorV3Interface).
 
-## Documentation
+## Tech Stack
 
-https://book.getfoundry.sh/
+- Solidity ^0.8.26
+- Foundry (Forge/Cast/Anvil)
+- OpenZeppelin Contracts
+- Chainlink VRF (harvest randomness)
 
-## Usage
+## Setup
 
-### Build
+Install dependencies:
 
-```shell
-$ forge build
+```bash
+forge install
 ```
 
-### Test
+Build:
 
-```shell
-$ forge test
+```bash
+forge build
 ```
 
-### Format
+Test:
 
-```shell
-$ forge fmt
+```bash
+forge test
 ```
 
-### Gas Snapshots
+Format:
 
-```shell
-$ forge snapshot
+```bash
+forge fmt
 ```
 
-### Anvil
+## Deployment Notes
 
-```shell
-$ anvil
+- Siapkan **RPC Base Sepolia** dan private key.
+- Pastikan **VRF subscription** sudah dibuat dan diisi sebelum request randomness.
+- Set address kontrak ke frontend (`NEXT_PUBLIC_*_CONTRACT`).
+
+Example deploy (sesuaikan script):
+
+```bash
+forge script script/Deploy.s.sol:DeployScript \
+  --rpc-url <your_rpc_url> \
+  --private-key <your_private_key> \
+  --broadcast
 ```
 
-### Deploy
+## Project Structure (ringkas)
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
 ```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
+src/tokens/           # STKN, PairSwapV2, MockEthUsdFeed
+src/nfts/             # FarmPlotNFT, HarvestItems
+script/               # deploy scripts
+test/                 # Foundry tests
 ```

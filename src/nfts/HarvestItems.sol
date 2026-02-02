@@ -24,6 +24,9 @@ interface IFarmPlotNFT {
 contract HarvestItems is ERC1155, AccessControl, ERC1155Supply, VRFConsumerBaseV2Plus, Pausable {
     using SafeERC20 for IERC20;
 
+    string public name = "Sukatani Harvest Items";
+    string public symbol = "SKHARVEST";
+
     // ============ Custom Errors ============
     
     error InvalidArrays();
@@ -92,7 +95,7 @@ contract HarvestItems is ERC1155, AccessControl, ERC1155Supply, VRFConsumerBaseV
     // Rate limiting
     uint256 public constant SELL_COOLDOWN = 1 hours;
     uint256 public constant MAX_SELL_PER_TX = 100;
-    uint256 public constant COMMIT_REVEAL_DELAY = 5 minutes;
+    uint256 public constant COMMIT_REVEAL_DELAY = 0 minutes;
 
     // ============ State Variables ============
 
@@ -173,6 +176,12 @@ contract HarvestItems is ERC1155, AccessControl, ERC1155Supply, VRFConsumerBaseV
         vrfCallbackGasLimit = _vrfCallbackGasLimit;
 
         baseURI = _uri;
+        if (bytes(baseURI).length != 0) {
+            bytes memory baseBytes = bytes(baseURI);
+            if (baseBytes[baseBytes.length - 1] != "/") {
+                baseURI = string(abi.encodePacked(baseURI, "/"));
+            }
+        }
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         _grantRole(MINTER_ROLE, msg.sender);
@@ -293,10 +302,6 @@ contract HarvestItems is ERC1155, AccessControl, ERC1155Supply, VRFConsumerBaseV
         if (block.timestamp < commitment.timestamp + COMMIT_REVEAL_DELAY) revert TooEarly();
         if (commitment.commitment != keccak256(abi.encode(plotId, slots, secret))) revert InvalidReveal();
 
-        // Mark as revealed
-        commitment.revealed = true;
-        delete harvestCommitments[msg.sender][plotId];
-
         // Proceed with harvest
         if (farmPlot.ownerOf(plotId) != msg.sender) revert NotPlotOwner();
 
@@ -340,6 +345,9 @@ contract HarvestItems is ERC1155, AccessControl, ERC1155Supply, VRFConsumerBaseV
             slotsBitmap: processed
         });
 
+        // Mark as revealed
+        commitment.revealed = true;
+        delete harvestCommitments[msg.sender][plotId];
         emit HarvestRequested(msg.sender, plotId, requestId, processed);
 
         return (requestId, processed);
